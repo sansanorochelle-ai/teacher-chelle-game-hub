@@ -1,5 +1,93 @@
 const games = [
   {
+    "title": "Frozen Dessert Café",
+    "category": "Vocabulary",
+    "emoji": "🍦",
+    "description": "Explore frozen desserts and practice English.",
+    "path": "icecream.html",
+    "recent": true
+  },
+  {
+    "title": "Pier 39 Story Quest",
+    "category": "Stories",
+    "emoji": "🦭",
+    "description": "Answer story questions and earn rewards.",
+    "path": "pier-39-story-quest-3.html",
+    "recent": true
+  },
+  {
+    "title": "S or Z? Phonics Tilt",
+    "category": "Phonics",
+    "emoji": "🔤",
+    "description": "Practice distinguishing S and Z sounds.",
+    "path": "s-or-z-phonics-tilt-2.html",
+    "recent": true
+  },
+  {
+    "title": "Thanksgiving Hidden Objects",
+    "category": "Seasonal",
+    "emoji": "🦃",
+    "description": "Find hidden objects in Thanksgiving scenes.",
+    "path": "thanksgiving-hidden-objects.html",
+    "recent": true
+  },
+  {
+    "title": "Contraction Lab",
+    "category": "Grammar",
+    "emoji": "🧪",
+    "description": "Learn and practice English contractions.",
+    "path": "contraction-lab-1.html",
+    "recent": true
+  },
+  {
+    "title": "Little Market Games",
+    "category": "Vocabulary",
+    "emoji": "🍎",
+    "description": "Practice fruit vocabulary with matching and word search.",
+    "path": "fruit-market-games-1.html",
+    "recent": true
+  },
+  {
+    "title": "Fruit Slash Vocabulary",
+    "category": "Vocabulary",
+    "emoji": "🍉",
+    "description": "Slash the correct fruits in a vocabulary challenge.",
+    "path": "fruit-slash-vocabulary-3.html",
+    "recent": true
+  },
+  {
+    "title": "Market Dash",
+    "category": "Vocabulary",
+    "emoji": "🛒",
+    "description": "Practice Grade 4 English at the market.",
+    "path": "market-dash.html",
+    "recent": true
+  },
+  {
+    "title": "Plants vs. Zombies: Weather & Feelings",
+    "category": "Speaking",
+    "emoji": "🌻",
+    "description": "Practice weather and feelings in a team game.",
+    "path": "plants-vs-zombies-updated.html",
+    "recent": true
+  },
+  {
+    "title": "Pikmin Garden Party",
+    "category": "Speaking",
+    "emoji": "🌱",
+    "description": "Review weather and feelings with team challenges.",
+    "path": "sprout-quest.html",
+    "recent": true
+  },
+  {
+    "title": "Sunny Side Café",
+    "category": "Vocabulary",
+    "emoji": "🍳",
+    "description": "Practice food vocabulary in café activities.",
+    "path": "sunny-side-cafe-10-rounds.html",
+    "recent": true
+  },
+  {
     "title": "Whack a Word: U–Z",
     "category": "Phonics",
     "emoji": "🔨",
