@@ -1,0 +1,154 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sentence Endings</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(at 20% 10%,#284b6c,#132740 70%);color:#fff8e9;font-family:"Trebuchet MS",system-ui,sans-serif}main{min-height:100dvh;max-width:1500px;margin:auto;padding:clamp(12px,3vw,40px);display:grid;grid-template-rows:auto 1fr auto;gap:16px}header,nav,footer,.buttons{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}nav{justify-content:flex-start}h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,48px)}button{font:inherit;font-weight:800;font-size:clamp(17px,1.7vw,29px);border:2px solid #7699b7;border-radius:12px;background:#284b6c;color:#fff8e9;padding:.48em .8em;cursor:pointer}button:hover{background:#37658b}button:focus-visible{outline:4px solid #ffd68c;outline-offset:3px}button:disabled{cursor:default;opacity:.45}.primary,button[aria-current=true]{background:#ffdb9d;color:#232c39;border-color:#ffdb9d}.slide{background:#fff8e9;color:#1b2c46;border-radius:26px;border:3px solid #e6c58b;display:grid;align-content:center;justify-items:center;text-align:center;gap:clamp(8px,2vh,24px);padding:clamp(14px,3vw,45px);box-shadow:0 12px 40px #090e25a0}h2{font-size:clamp(26px,4vw,62px)}.rule,.prompt,.feedback{font-size:clamp(17px,2.4vw,42px);max-width:950px}.example{font-size:clamp(36px,7vw,115px);font-weight:800;line-height:1.05}.mark{color:#b03138}.symbols{display:flex;justify-content:center;gap:clamp(8px,1.7vw,24px)}.symbols button{min-width:clamp(60px,13vw,188px);font-size:clamp(34px,6vw,101px);padding:.1em .25em}.symbols button.correct{background:#bce7a5;color:#183623;border-color:#457548}.symbols button.wrong{background:#f4c3bb;color:#682b29;border-color:#a85750}.feedback{min-height:1.4em;font-weight:bold;color:#294c69}.prompt{color:#354e69}footer{font-size:clamp(16px,1.6vw,27px);font-weight:800}[hidden]{display:none!important}
+
+.zh{display:block;font-size:.60em;font-weight:600;line-height:1.25;margin-top:.16em}
+.slide .zh{color:#3a5672}.subtitle{font-size:clamp(19px,3vw,45px)}
+.symbols .sort{font-size:clamp(16px,2.6vw,43px);min-width:0;padding:.4em .6em}
+.symbols .sort .zh{font-size:.63em;color:inherit}.symbols .zh,header .zh{color:inherit}
+.mark.error{color:#a42940;text-decoration:underline wavy}.example{word-break:normal;overflow-wrap:anywhere}
+nav button{font-size:clamp(13px,1.25vw,22px)}.prompt:empty,.rule:empty{display:none}
+</style>
+<main>
+<header><h1>Sentence Endings<span class="zh" lang="zh-Hant">句尾標點</span></h1><nav aria-label="Activities">
+<button id="discussion">Learn<span class="zh" lang="zh-Hant">一起學</span></button>
+<button id="choose">Pick the Mark<span class="zh" lang="zh-Hant">選標點</span></button>
+<button id="sort">Sort the Sentence<span class="zh" lang="zh-Hant">句子分類</span></button>
+<button id="fix">Fix the Mark<span class="zh" lang="zh-Hant">改標點</span></button>
+<button id="full">Full screen<span class="zh" lang="zh-Hant">全螢幕</span></button></nav></header>
+<section class="slide" aria-live="polite">
+<h2 id="heading"></h2>
+<p class="rule" id="rule"></p>
+<div><div class="example"><span id="words"></span><span class="mark" id="mark"></span></div>
+<p class="subtitle" id="translation" lang="zh-Hant"></p></div>
+<p class="prompt" id="prompt"></p>
+<div class="symbols" id="symbols" aria-label="Answer choices" hidden></div>
+<p class="feedback" id="feedback" role="status" hidden></p>
+</section>
+<footer><span id="progress"></span><div class="buttons"><button id="back">Back<span class="zh" lang="zh-Hant">上一頁</span></button><button id="next" class="primary">Next</button></div></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const labels={
+ '.':{name:'Period', zh:'句號', rule:'It tells us something.', ruleZh:'告訴我們一件事。', type:'Tells', typeZh:'告訴我們', chinese:'。'},
+ '?':{name:'Question mark', zh:'問號', rule:'It asks a question.', ruleZh:'提出問題。', type:'Asks', typeZh:'問問題', chinese:'？'},
+ '!':{name:'Exclamation mark', zh:'驚嘆號', rule:'It shows a strong feeling.', ruleZh:'表達強烈的感受。', type:'Shows strong feeling', typeZh:'表達強烈感受', chinese:'！'}
+};
+const lessons=[['It’s red','它是紅色的','.'],['What color is it','它是什麼顏色','?'],['Hello','你好','!']];
+const activities={
+ choose:{
+   title:'Pick the ending mark',zh:'選出正確的句尾標點',
+   items:[
+    ['How are you','你好嗎','?'],['What’s that','那是什麼','?'],['Good job','做得好','!'],['It’s blue','它是藍色的','.'],
+    ['This is a pencil','這是一枝鉛筆','.'],['Is it green','它是綠色的嗎','?'],['Wow, that’s amazing','哇，太厲害了','!'],
+    ['The bag is yellow','書包是黃色的','.'],['Where is my book','我的書在哪裡','?'],['Oh no, I dropped it','糟糕，我把它弄掉了','!']
+   ]
+ },
+ sort:{
+   title:'What does this sentence do?',zh:'這個句子有什麼作用？',
+   items:[
+    ['My hat is red','我的帽子是紅色的','.'],['Can you see the dog','你看得到那隻狗嗎','?'],['Hooray, we won','太棒了，我們贏了','!'],
+    ['This is my desk','這是我的書桌','.'],['What is your name','你叫什麼名字','?'],['Wow, it’s so big','哇，它好大','!'],
+    ['I have two pencils','我有兩枝鉛筆','.'],['Do you like pink','你喜歡粉紅色嗎','?'],['Oh no, my ice cream fell','糟糕，我的冰淇淋掉了','!'],['The door is open','門開著','.']
+   ]
+ },
+ fix:{
+   title:'Replace the wrong mark',zh:'換掉錯誤的標點',
+   items:[
+    ['What color is your bag','你的書包是什麼顏色','?','.'],['My shoes are black','我的鞋子是黑色的','.','?'],
+    ['Wow, look at that rainbow','哇，你看那道彩虹','!','?'],['Is that your ruler','那是你的尺嗎','?','.'],
+    ['I have a brown dog','我有一隻棕色的狗','.','?'],['Hooray, it’s my birthday','太棒了，今天是我的生日','!','?'],
+    ['How many apples do you see','你看到幾顆蘋果','?','!'],['The box is on the table','盒子在桌上','.','?'],
+    ['Oh no, I lost my bag','糟糕，我的書包不見了','!','?'],['Where is the yellow car','黃色的車在哪裡','?','.']
+   ]
+ }
+};
+let mode='discussion',index=0,solved=false;
+function bilingual(element,english,chinese){
+ element.replaceChildren(english);
+ if(chinese){
+   const line=document.createElement('span');line.className='zh';line.lang='zh-Hant';line.textContent=chinese;
+   element.append(line);
+ }
+}
+function showSentence(words,translation,mark,answer,wrong=false){
+ $('words').textContent=words;$('mark').textContent=mark;
+ $('mark').classList.toggle('error',wrong);
+ $('translation').textContent=translation+(answer?labels[answer].chinese:'');
+}
+function showMode(nextMode){
+ mode=nextMode;index=0;solved=false;render();
+}
+function render(){
+ for(const id of ['discussion','choose','sort','fix'])$(id).setAttribute('aria-current',String(id===mode));
+ const learning=mode==='discussion',activity=activities[mode];
+ const done=!learning&&index===activity.items.length;
+ $('back').hidden=!learning;$('back').disabled=index===0;
+ $('next').disabled=!learning&&!done&&!solved;
+ $('symbols').hidden=learning||done;$('feedback').hidden=learning||done;
+ $('symbols').replaceChildren();$('feedback').textContent='';$('rule').textContent='';$('prompt').textContent='';
+ if(learning){
+   const [words,translation,mark]=lessons[index],label=labels[mark];
+   bilingual($('heading'),label.name+'  '+mark,label.zh);
+   bilingual($('rule'),label.rule,label.ruleZh);
+   showSentence(words,translation,mark,mark);
+   $('progress').textContent=(index+1)+' / '+lessons.length;
+   bilingual($('next'),index===lessons.length-1?'Play a game':'Next',index===lessons.length-1?'開始遊戲':'下一頁');
+ }else if(done){
+   bilingual($('heading'),'Congratulations!','恭喜！');
+   bilingual($('rule'),'You finished all 10 rounds.','你完成了全部 10 關。');
+   showSentence('','','');
+   $('progress').textContent='10 / 10';
+   bilingual($('next'),'Play again','再玩一次');
+ }else{
+   const [words,translation,answer,wrong]=activity.items[index];
+   bilingual($('heading'),activity.title,activity.zh);
+   showSentence(words,translation,wrong??(mode==='sort'?'':' ___'),null,!!wrong);
+   $('progress').textContent=(index+1)+' / '+activity.items.length;
+   bilingual($('next'),'Next sentence','下一句');
+   for(const [mark,label] of Object.entries(labels)){
+     const button=document.createElement('button');
+     if(mode==='sort'){
+       button.className='sort';
+       bilingual(button,label.type,label.typeZh);
+     }else{
+       button.textContent=mark;
+       button.setAttribute('aria-label',label.name+' '+label.zh);
+     }
+     button.onclick=()=>checkAnswer(mark,answer,button);
+     $('symbols').append(button);
+   }
+ }
+}
+function checkAnswer(mark,answer,button){
+ if(solved)return;
+ for(const choice of $('symbols').children)choice.classList.remove('wrong');
+ if(mark!==answer){
+   button.classList.add('wrong');
+   bilingual($('feedback'),'Try again.','再試一次。');
+   return;
+ }
+ solved=true;
+ for(const choice of $('symbols').children)choice.disabled=true;
+ button.classList.add('correct');
+ const [words,translation]=activities[mode].items[index];
+ showSentence(words,translation,answer,answer);
+ const label=labels[answer];
+ bilingual($('feedback'),'Correct! '+label.name+'. '+label.rule,'答對了！'+label.zh+'。'+label.ruleZh);
+ $('next').disabled=false;
+ if(index===activities[mode].items.length-1)bilingual($('next'),'Finish','完成');
+}
+$('next').onclick=()=>{
+ if(mode==='discussion'){
+   if(index===lessons.length-1)showMode('choose');
+   else {index++;render();}
+ }else if(index===activities[mode].items.length)showMode(mode);
+ else if(solved){index++;solved=false;render();}
+};
+$('back').onclick=()=>{if(mode==='discussion'&&index>0){index--;render();}};
+for(const id of ['discussion','choose','sort','fix'])$(id).onclick=()=>showMode(id);
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{bilingual($('full'),'Use F11','按 F11');}};
+document.addEventListener('fullscreenchange',()=>{const full=!!document.fullscreenElement;bilingual($('full'),full?'Exit full screen':'Full screen',full?'離開全螢幕':'全螢幕');});
+render();
+</script></html>

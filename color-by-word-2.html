@@ -1,0 +1,210 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Color by Word</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6f4ef;color:#183b43;font-family:"Trebuchet MS",system-ui,sans-serif}main{height:100dvh;display:flex;flex-direction:column;padding:clamp(8px,1.6vw,25px);gap:10px;max-width:1800px;margin:auto}header,.tools,.status{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(25px,3.5vw,59px)}h2{font-size:clamp(21px,2.9vw,49px)}button{font:inherit;font-weight:bold;font-size:clamp(14px,1.45vw,24px);color:#183b43;background:#fffdf8;border:2px solid #a6c9c6;border-radius:12px;padding:.5em .75em;cursor:pointer}button:focus-visible{outline:4px solid #1654a1;outline-offset:3px}.primary{color:white;background:#1c5c62;border-color:#1c5c62}.gallery{min-height:0;overflow:auto;background:#f9fffa;border:2px solid #b8d6cb;border-radius:20px;padding:clamp(8px,2vw,24px);flex:1}.choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}.choices button{background:#fffefa}.choices canvas{display:block;width:100%;aspect-ratio:1.33}.choices button:hover{background:#fff0c7}.activity{display:grid;grid-template-columns:minmax(0,1fr) clamp(110px,17vw,260px);flex:1;min-height:0;gap:10px}.paper{min-height:0;background:#fffefa;border:2px solid #adcfc9;border-radius:18px;position:relative;display:grid;place-items:center;overflow:hidden}#picture{width:100%;height:100%;object-fit:contain;touch-action:none;cursor:crosshair}.palette{background:#fafffb;border:2px solid #b8d6cb;border-radius:18px;padding:clamp(6px,1.1vw,16px);display:flex;flex-direction:column;gap:5px;overflow:auto}.palette h2{font-size:clamp(17px,1.65vw,30px);margin:1px 0 3px}.color{display:flex;align-items:center;gap:6px;text-align:left;font-size:clamp(13px,1.42vw,24px);padding:.32em .35em;flex:none}.dot{width:1.1em;height:1.1em;border:1px solid #385359;border-radius:50%;flex:none}.color[aria-pressed=true]{border-color:#245e69;background:#e2f1ed;box-shadow:inset 0 0 0 1px #245e69}.status{font-weight:bold;font-size:clamp(15px,1.6vw,28px);min-height:38px}.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:#18444837;padding:10px}.panel{pointer-events:auto;background:#fffae9;border:3px solid #d7b46d;border-radius:22px;padding:clamp(12px,3vw,36px);text-align:center;box-shadow:0 12px 40px #153a4444}.panel p{margin:8px 0 15px;font-size:clamp(15px,1.7vw,27px)}[hidden]{display:none!important}@media(max-width:700px){.choices{grid-template-columns:repeat(3,minmax(0,1fr))}.activity{gap:5px}}
+</style></head>
+<body><main>
+<header><h1>Color by Word</h1><div class="tools"><button id="choose" hidden>Choose a picture</button><button id="reset" hidden>Start over</button><button id="full">Full screen</button></div></header>
+<section class="gallery" id="menu"><h2>Choose a picture</h2><div class="choices" id="items"></div></section>
+<section class="activity" id="activity" hidden>
+<div class="paper" id="paper"><canvas id="picture" width="720" height="480" aria-label="Coloring picture with English color words"></canvas><div class="overlay" id="done" hidden><div class="panel"><h2>Congratulations!</h2><p id="finished"></p><button id="see">See my picture</button> <button id="another" class="primary">Choose another</button></div></div></div>
+<aside class="palette" id="palette"><h2>Brush colors</h2></aside>
+</section>
+<footer class="status" id="footer" hidden><p id="message" role="status"></p><span id="count"></span></footer>
+</main><script>
+const $=id=>document.getElementById(id);
+const colors={red:'#ef5455',orange:'#ff9a44',yellow:'#ffdd48',green:'#61c176',blue:'#52a8ed',purple:'#a985db',pink:'#fb95c3',brown:'#b87b53',black:'#3a3a49',white:'#fffdf1'};
+const shape=(color,x,y,path)=>({color,x,y,path:new Path2D(path)});
+function oval(color,x,y,rx,ry,labelX=x,labelY=y){
+ const p=new Path2D();p.ellipse(x,y,rx,ry,0,0,Math.PI*2);return {color,x:labelX,y:labelY,path:p};
+}
+const pictures=[
+ {name:'Rocket',parts:[
+   shape('orange',360,405,'M325 363 Q310 399 360 442 Q408 400 395 363 Z'),
+   shape('red',267,327,'M299 278 Q255 291 228 353 L302 339 Z'),
+   shape('yellow',455,327,'M421 278 Q465 291 492 353 L418 339 Z'),
+   shape('blue',360,306,'M297 355 L290 234 Q290 145 360 72 Q430 145 430 234 L423 355 Z'),
+   shape('purple',360,136,'M309 162 Q328 104 360 72 Q392 104 411 162 Z'),
+   oval('green',360,226,41,41)
+ ]},
+ {name:'Butterfly',parts:[
+   shape('pink',246,164,'M347 240 C306 97 184 53 164 134 C142 221 265 254 347 240 Z'),
+   shape('purple',477,164,'M373 240 C414 97 536 53 556 134 C578 221 455 254 373 240 Z'),
+   shape('blue',257,308,'M348 246 C271 220 173 260 207 337 C237 405 305 351 348 246 Z'),
+   shape('orange',463,308,'M372 246 C449 220 547 260 513 337 C483 405 415 351 372 246 Z'),
+   oval('yellow',360,246,33,96)
+ ],detail:'M350 152 Q329 106 305 119 M370 152 Q391 106 415 119'},
+ {name:'Ice cream',parts:[
+   shape('brown',360,351,'M258 260 L462 260 L373 423 Q360 443 347 423 Z'),
+   shape('pink',360,206,'M259 268 Q222 252 242 220 Q254 201 262 191 Q255 149 283 127 Q320 105 360 147 Q399 102 438 125 Q465 148 458 191 Q489 221 479 247 Q473 267 454 268 Z'),
+   oval('yellow',359,116,72,61),
+   oval('red',362,53,26,26)
+ ],detail:'M364 30 Q369 17 388 18'},
+ {name:'Sailboat',parts:[
+   shape('yellow',440,209,'M376 97 L528 301 L376 301 Z'),
+   shape('red',305,239,'M357 161 L357 300 L219 300 Z'),
+   shape('blue',360,358,'M165 325 L555 325 L501 395 Q494 403 477 403 L243 403 Q226 403 219 395 Z'),
+   shape('green',407,74,'M371 65 L448 47 L436 91 L371 91 Z')
+ ],detail:'M366 55 L366 324 M140 427 Q168 416 196 427 T252 427 T308 427 T364 427 T420 427 T476 427 T532 427 T588 427'},
+ {name:'Cupcake',parts:[
+   shape('purple',360,366,'M233 300 L487 300 L456 419 L264 419 Z'),
+   shape('pink',360,263,'M225 301 Q196 295 212 268 Q228 241 263 233 Q230 205 262 181 Q284 163 307 165 Q288 144 306 126 Q326 103 354 112 Q380 96 409 119 Q431 135 413 162 Q458 165 470 194 Q483 215 454 234 Q484 241 505 267 Q524 292 495 301 Z'),
+   oval('red',360,96,31,31),
+   shape('blue',231,143,'M202 130 Q197 111 212 110 Q223 109 230 120 Q236 106 248 111 Q263 117 258 132 Q253 147 230 160 Q209 146 202 130 Z'),
+   shape('yellow',497,139,'M496 106 L508 125 L532 129 L515 146 L518 170 L496 160 L474 170 L478 146 L461 129 L484 125 Z')
+ ],detail:'M362 68 Q369 48 386 46'},
+ {name:'Robot',parts:[
+   shape('green',360,304,'M285 253 L435 253 L435 381 L285 381 Z'),
+   shape('red',240,303,'M218 263 L270 263 L270 352 L218 352 Z'),
+   shape('black',481,303,'M450 263 L502 263 L502 352 L450 352 Z'),
+   shape('blue',360,149,'M266 105 Q266 91 280 91 L440 91 Q454 91 454 105 L454 228 Q454 243 440 243 L280 243 Q266 243 266 228 Z'),
+   oval('yellow',360,60,29,26),
+   shape('purple',306,412,'M280 392 L335 392 L335 441 L265 441 L265 406 Z'),
+   shape('pink',415,412,'M385 392 L440 392 L455 406 L455 441 L385 441 Z')
+ ],detail:'M325 181 L325 190 M395 181 L395 190 M342 211 Q360 221 378 211 M360 86 L360 92'},
+ {name:'Kite',parts:[
+   shape('red',310,171,'M360 78 L360 228 L209 228 Z'),
+   shape('yellow',411,171,'M360 78 L511 228 L360 228 Z'),
+   shape('blue',311,275,'M209 228 L360 228 L360 370 Z'),
+   shape('green',412,275,'M511 228 L360 370 L360 228 Z'),
+   shape('pink',457,401,'M394 376 L452 391 L510 376 L501 425 L452 412 L401 426 Z')
+ ],detail:'M360 370 Q350 402 396 407 M510 407 Q540 412 554 445'},
+ {name:'Flower',parts:[
+   shape('green',360,343,'M350 248 L370 248 L383 385 L337 385 Z'),
+   shape('brown',360,414,'M288 376 L432 376 L412 455 L308 455 Z'),
+   oval('pink',360,110,47,65),
+   oval('red',454,182,65,42),
+   oval('orange',266,182,65,42),
+   oval('purple',359,252,48,60),
+   oval('yellow',360,183,53,53)
+ ]},
+ {name:'House',parts:[
+   shape('yellow',361,256,'M214 191 L506 191 L506 416 L214 416 Z'),
+   shape('red',361,151,'M182 194 L360 61 L538 194 Z'),
+   shape('brown',361,364,'M315 311 L406 311 L406 416 L315 416 Z'),
+   shape('blue',265,292,'M231 257 L299 257 L299 325 L231 325 Z'),
+   shape('pink',455,292,'M421 257 L489 257 L489 325 L421 325 Z'),
+   oval('white',360,118,27,25)
+ ]},
+ {name:'Hot-air balloon',parts:[
+   shape('red',254,193,'M360 59 C221 57 167 155 203 227 Q228 280 291 326 L324 326 Q258 187 360 59 Z'),
+   shape('blue',468,193,'M360 59 C499 57 553 155 517 227 Q492 280 429 326 L396 326 Q462 187 360 59 Z'),
+   shape('yellow',360,182,'M360 59 Q258 187 324 326 L396 326 Q462 187 360 59 Z'),
+   shape('brown',360,400,'M306 367 L414 367 L398 436 L322 436 Z')
+ ],detail:'M307 326 L319 367 M413 326 L401 367'}
+];
+const canvas=$('picture'),ctx=canvas.getContext('2d');
+let current=null,selected=null,active=null,previous=null,pointer=null;
+const brushRadius=30;
+function ink(paint,points){
+ paint.lineWidth=brushRadius*2;paint.lineCap='round';paint.lineJoin='round';
+ paint.beginPath();paint.moveTo(points[0][0],points[0][1]);
+ if(points.length===1)paint.lineTo(points[0][0]+.01,points[0][1]);
+ else for(const [x,y] of points.slice(1))paint.lineTo(x,y);
+ paint.stroke();
+}
+function render(paint,picture,labels){
+ paint.clearRect(0,0,720,480);
+ paint.strokeStyle='#263945';paint.lineWidth=4;paint.lineJoin='round';paint.lineCap='round';
+ for(const part of picture.parts){
+   paint.fillStyle=part.done?colors[part.color]:'#ffffff';paint.fill(part.path);
+   if(!part.done&&part.strokes?.length){
+     paint.save();paint.clip(part.path);paint.strokeStyle=colors[part.color];
+     for(const line of part.strokes)ink(paint,line);
+     paint.restore();
+   }
+   paint.stroke(part.path);
+ }
+ if(picture.detail)paint.stroke(new Path2D(picture.detail));
+ if(labels)for(const part of picture.parts){
+   paint.font='bold 20px Trebuchet MS, sans-serif';
+   paint.textAlign='center';paint.textBaseline='middle';
+   paint.lineWidth=4;paint.strokeStyle='#ffffff';
+   paint.strokeText(part.color,part.x,part.y);
+   paint.fillStyle='#193541';paint.fillText(part.color,part.x,part.y);
+ }
+}
+function partAt(x,y){
+ return current.parts.findLast(part=>ctx.isPointInPath(part.path,x,y));
+}
+function start(index){
+ current={...pictures[index],parts:pictures[index].parts.map(part=>({...part,strokes:[],samples:[],done:false}))};
+ for(let y=48;y<470;y+=12)for(let x=135;x<590;x+=12){
+   const part=partAt(x,y);
+   if(part)part.samples.push({x,y,painted:false});
+ }
+ selected=null;active=null;pointer=null;previous=null;
+ $('menu').hidden=true;$('activity').hidden=false;$('footer').hidden=$('choose').hidden=$('reset').hidden=false;
+ $('done').hidden=true;canvas.setAttribute('aria-label',current.name+' coloring picture');
+ $('reset').onclick=()=>start(index);
+ $('message').textContent='Choose a brush color, then paint the part with that word.';
+ updatePalette();updateCount();render(ctx,current,true);
+}
+function updateCount(){
+ const filled=current.parts.filter(part=>part.done).length;
+ $('count').textContent=filled+' / '+current.parts.length+' parts colored';
+ if(filled===current.parts.length){
+   $('finished').textContent='You colored the whole picture.';
+   $('message').textContent='Picture complete!';
+   $('done').hidden=false;
+ }
+}
+function updatePalette(){
+ for(const b of $('palette').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.color===selected));
+}
+function menu(){
+ current=null;active=null;pointer=null;
+ $('menu').hidden=false;$('activity').hidden=$('footer').hidden=$('choose').hidden=$('reset').hidden=true;
+}
+function coordinate(event){
+ const r=canvas.getBoundingClientRect();
+ const scale=Math.min(r.width/720,r.height/480);
+ return [(event.clientX-r.left-(r.width-720*scale)/2)/scale,(event.clientY-r.top-(r.height-480*scale)/2)/scale];
+}
+function paintAt(point){
+ if(!active||active.done)return;
+ active.strokes[active.strokes.length-1].push(point);
+ const [x,y]=point,[px,py]=previous??point;
+ const dx=x-px,dy=y-py,length=dx*dx+dy*dy;
+ for(const sample of active.samples)if(!sample.painted){
+   const t=length?Math.min(1,Math.max(0,((sample.x-px)*dx+(sample.y-py)*dy)/length)):0;
+   sample.painted=Math.hypot(sample.x-px-t*dx,sample.y-py-t*dy)<=brushRadius;
+ }
+ previous=point;
+ if(active.samples.length&&active.samples.filter(sample=>sample.painted).length/active.samples.length>=.72){
+   active.done=true;active.strokes=[];updateCount();
+ }
+ render(ctx,current,true);
+}
+canvas.onpointerdown=e=>{
+ if(!current||pointer!==null||!$('done').hidden)return;
+ const point=coordinate(e),part=partAt(...point);
+ if(!part)return;
+ if(part.done){$('message').textContent='This part is already colored.';return;}
+ if(!selected){$('message').textContent='Choose a brush color first.';return;}
+ if(selected!==part.color){$('message').textContent='This part says “'+part.color+'.” Try that color.';return;}
+ active=part;pointer=e.pointerId;previous=null;
+ active.strokes.push([]);canvas.setPointerCapture(pointer);
+ $('message').textContent='Brush over the '+part.color+' part.';
+ paintAt(point);
+};
+canvas.onpointermove=e=>{if(e.pointerId===pointer)paintAt(coordinate(e));};
+function release(e){if(e.pointerId===pointer){active=null;pointer=null;previous=null;}}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release;
+for(const [name,color] of Object.entries(colors)){
+ const b=document.createElement('button'),dot=document.createElement('span');
+ b.className='color';b.dataset.color=name;dot.className='dot';dot.style.background=color;
+ b.append(dot,name);b.onclick=()=>{selected=name;updatePalette();$('message').textContent='Find a part that says “'+name+'.”';};
+ $('palette').append(b);
+}
+pictures.forEach((picture,index)=>{
+ const b=document.createElement('button'),thumb=document.createElement('canvas');
+ thumb.width=720;thumb.height=480;thumb.setAttribute('aria-hidden','true');
+ render(thumb.getContext('2d'),picture,false);
+ b.append(thumb,picture.name);b.onclick=()=>start(index);$('items').append(b);
+});
+$('choose').onclick=$('another').onclick=menu;
+$('see').onclick=()=>{$('done').hidden=true;};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('full').textContent='Use F11';}};
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen';});
+</script></body></html>

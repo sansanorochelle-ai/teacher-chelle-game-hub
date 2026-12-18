@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Color Cup Challenge</title>
+<style>
+:root {
+  color-scheme:light;
+  font-family:"Trebuchet MS",system-ui,sans-serif;
+  color:#23433b;
+  background:#f9f5ea;
+  font-size:clamp(17px,1.35vw,27px);
+}
+* { box-sizing:border-box }
+body {
+  margin:0;
+  background:radial-gradient(ellipse at 0% 0%,#f4dfd4,transparent 38%),
+             radial-gradient(ellipse at 100% 100%,#deeadf,transparent 48%),#fbf8ef;
+}
+main {
+  width:100%;min-height:100dvh;padding:clamp(9px,1.45vw,28px);
+  display:grid;grid-template-rows:auto auto minmax(280px,1fr) auto auto auto;
+  gap:clamp(7px,1vh,13px);
+}
+header,.bar,.controls,nav { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap }
+h1 {
+  font-family:Georgia,serif;font-size:clamp(32px,4.25vw,82px);letter-spacing:-.055em;
+  line-height:1.04;margin:0;font-weight:700;color:#24443a;
+}
+nav { gap:6px }
+button {
+  font:inherit;font-weight:800;border:1px solid #c9d7cc;border-radius:999px;
+  padding:.5em .9em;cursor:pointer;background:#fffdf7;color:#24443a;min-height:44px;
+  box-shadow:0 2px 0 #21473718;
+}
+button:not(:disabled):hover { filter:brightness(.97) }
+button:focus-visible { outline:3px solid #3c7162;outline-offset:3px }
+button:disabled { opacity:.66;cursor:default }
+button[aria-pressed=true],.primary { background:#315e4e;color:#fff;border-color:#315e4e }
+.tag { border-radius:999px;background:#e4ede3;color:#294b3e;padding:.3em .85em;font-weight:800 }
+.board {
+  container-type:size;position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 0,#edf3e9 0%,transparent 72%),#dce9df;
+  border:1px solid #bacdbf;border-radius:clamp(19px,2.4vw,48px);
+  box-shadow:0 9px 24px #24443911,inset 0 0 0 5px #f9fcf65e;
+  text-align:center;padding:8px;
+}
+.board::before,.board::after {
+  content:"";position:absolute;width:clamp(50px,17cqw,310px);aspect-ratio:1;z-index:-1;
+  background:radial-gradient(ellipse at center,transparent 49%,#ffffff78 50% 51%,transparent 52% 60%,#ffffff78 61% 62%,transparent 63%);
+  pointer-events:none;
+}
+.board::before { top:-8%;left:-4% }
+.board::after { bottom:-8%;right:-4% }
+.board h2 { font-family:Georgia,serif;font-size:clamp(29px,5.6vw,98px);line-height:1.06;margin:0;letter-spacing:-.04em }
+.board p { margin:.4em 0;color:#365b4c;font-size:clamp(20px,2.6vw,48px) }
+.stack {
+  --gap:clamp(5px,1.3cqh,15px);
+  --cup-height:min(calc((94cqh - (var(--rows) - 1)*var(--gap))/var(--rows)),calc(67cqw / var(--rows)),44cqh);
+  display:grid;gap:var(--gap);justify-items:center;width:100%;
+}
+.row { display:flex;justify-content:center;gap:clamp(5px,2.2cqw,52px) }
+.cup {
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  width:min(calc(85cqw / var(--rows)),calc(var(--cup-height)*1.34));height:var(--cup-height);
+  padding-top:calc(var(--cup-height)*.31);
+  font-weight:900;font-size:clamp(13px,min(4.6cqw,calc(var(--cup-height)*.27)),64px);
+  line-height:1;color:#252a29;letter-spacing:-.035em;
+  text-shadow:0 1px 0 #fff;filter:drop-shadow(0 4px 4px #23433b36);
+}
+.cup::before {
+  content:"";position:absolute;inset:9% 1% 1%;z-index:-2;
+  background:linear-gradient(0deg,#d6d9d9,transparent 16%),
+             linear-gradient(101deg,#dedfe0,#fff 19%,#fff 67%,#e9ebeb 96%);
+  clip-path:polygon(0 0,100% 0,86% 86%,84% 92%,79% 96%,67% 99%,50% 100%,33% 99%,21% 96%,16% 92%,14% 86%);
+}
+.cup::after {
+  content:"";position:absolute;inset:0 0 auto;height:23%;z-index:-1;
+  border:clamp(2px,.38cqw,7px) solid #fff;border-radius:50%;
+  background:radial-gradient(ellipse at 48% 100%,#fff 8%,#eceeee 56%,#cdd2d2 100%);
+  box-shadow:0 1px 1px #6d777450,inset 0 2px 3px #a9adad55;
+}
+.face {
+  position:absolute;top:25%;left:50%;width:32%;height:20%;transform:translateX(-50%);
+  background:radial-gradient(ellipse at 20% 28%,#404745 0 8%,transparent 10%),
+             radial-gradient(ellipse at 80% 28%,#404745 0 8%,transparent 10%);
+}
+.face::after {
+  content:"";position:absolute;left:39%;top:22%;width:22%;height:35%;
+  border-bottom:2px solid #404745;border-radius:0 0 50% 50%;
+}
+.timer {
+  font-size:clamp(32px,4.4vw,90px);font-weight:900;font-variant-numeric:tabular-nums;
+  line-height:1;color:#315e4e;
+}
+.controls { justify-content:center }
+.controls:has(.review:empty):has(.bells:empty) { display:none }
+.review,.bells { display:flex;gap:10px;flex-wrap:wrap;justify-content:center }
+.review:empty,.bells:empty { display:none }
+.bell {
+  background:#f4d8ca;color:#443229;border-color:#dfb9a9;min-width:min(27vw,480px);
+  font-size:clamp(22px,2.75vw,52px);box-shadow:0 4px 0 #ddbaaa;
+}
+.bell + .bell { background:#d9e7dc;color:#254838;border-color:#b9cebe;box-shadow:0 4px 0 #b9cebe }
+.status { text-align:center;font-size:clamp(17px,1.9vw,37px);font-weight:800;margin:0;line-height:1.18 }
+.status:empty { display:none }
+.details { text-align:center;font-size:clamp(14px,1.05vw,21px);color:#486358;margin:0 }
+.score { font-weight:900 }
+.secondary { background:#fffdf7 }
+@media(max-width:620px) {
+  main { grid-template-rows:auto auto minmax(220px,1fr) auto auto auto }
+  h1 { width:100% }
+  nav { justify-content:flex-start }
+  .score { order:3;width:100%;font-size:15px }
+  .score:empty { display:none }
+  .bell { min-width:0 }
+}
+</style>
+<main>
+<header><h1>Color Cup Challenge</h1><nav aria-label="Game mode"><button id="solo" aria-pressed="true">Solo</button><button id="competition" aria-pressed="false">Competition</button><button id="fullscreen" type="button" hidden>Full Screen</button></nav></header>
+<div class="bar"><span class="tag" id="round"></span><span class="score" id="score"></span><output id="timer" class="timer" aria-label="Elapsed time">0.00 s</output></div>
+<section class="board" id="board" aria-label="Cup pattern"></section>
+<div class="controls"><div class="review" id="actions"></div><div class="bells" id="bells"></div></div>
+<p class="status" id="status" role="status"></p>
+<p class="details" id="help"></p>
+</main>
+<script>
+const practice = [['yellow'], ['green','blue']];
+const rounds = [
+  [['blue','pink'],['green','yellow','purple']],
+  [['orange','green'],['purple','blue','pink']],
+  [['purple','pink'],['blue','yellow','orange']],
+  [['blue'],['pink','orange'],['yellow','pink','purple']],
+  [['pink'],['purple','yellow'],['orange','green','blue']],
+  [['pink'],['purple','blue'],['yellow','green','pink'],['blue','orange','yellow','purple']],
+  [['orange'],['pink','orange'],['purple','blue','yellow'],['green','pink','blue','green']]
+];
+const $ = id => document.getElementById(id);
+const teams = ['Team 1','Team 2'];
+let mode = 'solo', index = -1, phase = 'ready', points = [0,0];
+let winner = null, started = 0, elapsed = 0, frame = 0, audio;
+const time = ms => (ms / 1000).toFixed(2) + ' s';
+function button(parent, label, action, style = '', disabled = false) {
+  const control = document.createElement('button');
+  control.textContent = label;
+  control.className = style;
+  control.disabled = disabled;
+  control.onclick = action;
+  $(parent).append(control);
+}
+function pattern() {
+  const stack = document.createElement('div');
+  stack.className = 'stack';
+  const rows = index < 0 ? practice : rounds[index];
+  stack.style.setProperty('--rows', rows.length);
+  for (const colors of rows) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    for (const color of colors) {
+      const cup = document.createElement('span');
+      cup.className = 'cup';
+      cup.textContent = color;
+      const face = document.createElement('span');
+      face.className = 'face';
+      face.setAttribute('aria-hidden', 'true');
+      cup.append(face);
+      row.append(cup);
+    }
+    stack.append(row);
+  }
+  return stack;
+}
+function render() {
+  const race = mode === 'competition';
+  const active = phase === 'running';
+  const last = index === rounds.length - 1;
+  $('solo').setAttribute('aria-pressed', !race);
+  $('competition').setAttribute('aria-pressed', race);
+  $('solo').disabled = $('competition').disabled = active || phase === 'review';
+  $('round').textContent = phase === 'complete' ? 'Game complete' : index < 0 ? 'Practice' : 'Round ' + (index + 1) + ' / ' + rounds.length;
+  $('timer').textContent = time(elapsed);
+  $('score').textContent = race ? 'Team 1  ·  ' + points[0] + '     |     Team 2  ·  ' + points[1] : '';
+  $('actions').replaceChildren();
+  $('bells').replaceChildren();
+  const board = $('board');
+  board.replaceChildren();
+  $('help').textContent = race ? 'Both teams build at the same time. Tap your team’s bell, or press 1 or 2. Teacher checks the cups.' : 'Build with real cups. Tap Ring Bell or press Space as soon as you finish.';
+  switch (phase) {
+    case 'ready':
+      if (index < 0) {
+        board.append(pattern());
+        $('status').textContent = 'Try this practice pattern. 先試試看！';
+        button('actions', 'Start Practice', start, 'primary');
+        button('actions', 'Skip to Round 1', next, 'secondary');
+      } else {
+        board.innerHTML = '<div><h2>Get your cups ready!</h2><p>準備好你的杯子！</p></div>';
+        $('status').textContent = 'Press Start Round to reveal the pattern and start the timer.';
+        button('actions', 'Start Round', start, 'primary');
+      }
+      break;
+    case 'running':
+      board.append(pattern());
+      $('status').textContent = 'Read the color words. Stack your cups and ring the bell! 讀顏色單字，疊好杯子後按鈴！';
+      if (race) teams.forEach((name, team) => button('bells', '🔔 ' + name, () => ring(team), 'bell'));
+      else button('bells', '🔔 Ring Bell', () => ring(), 'bell');
+      break;
+    case 'review':
+      board.append(pattern());
+      $('status').textContent = teams[winner] + ' rang in at ' + time(elapsed) + '. Check their cups.';
+      button('actions', index < 0 ? 'Correct · Practice' : 'Correct · +1 Point', award, 'primary');
+      button('actions', 'Try Again', retry, 'secondary');
+      break;
+    case 'done':
+      board.append(pattern());
+      $('status').textContent = race ? teams[winner] + (index < 0 ? ' finished practice in ' : ' wins this round in ') + time(elapsed) + '!' : 'Finished in ' + time(elapsed) + '! 完成！';
+      button('actions', last ? 'See Results' : 'Next Round', next, 'primary');
+      if (!race) button('actions', 'Try Again', retry, 'secondary');
+      break;
+    case 'complete':
+      board.innerHTML = '<div><h2></h2><p>全部完成！</p></div>';
+      board.querySelector('h2').textContent = !race ? 'You finished all 7 rounds!' : points[0] === points[1] ? 'It’s a tie!' : teams[points[0] > points[1] ? 0 : 1] + ' wins!';
+      $('status').textContent = '';
+      button('actions', 'Play Again', () => reset(mode), 'primary');
+  }
+}
+function tick(now) {
+  $('timer').textContent = time(Math.max(0, now - started));
+  frame = requestAnimationFrame(tick);
+}
+function start() {
+  if (!audio && window.AudioContext) audio = new AudioContext();
+  if (audio?.state === 'suspended') audio.resume().catch(() => {});
+  phase = 'running';
+  started = performance.now();
+  render();
+  frame = requestAnimationFrame(tick);
+}
+function ring(team) {
+  if (phase !== 'running') return;
+  elapsed = performance.now() - started;
+  cancelAnimationFrame(frame);
+  winner = team;
+  phase = mode === 'competition' ? 'review' : 'done';
+  if (audio?.state === 'running') {
+    for (const frequency of [880,1320]) {
+      const note = audio.createOscillator(), volume = audio.createGain();
+      const now = audio.currentTime;
+      note.frequency.value = frequency;
+      volume.gain.setValueAtTime(.16, now);
+      volume.gain.exponentialRampToValueAtTime(.001, now + .5);
+      note.connect(volume).connect(audio.destination);
+      note.start(now);
+      note.stop(now + .5);
+    }
+  }
+  render();
+  $('actions').querySelector('button')?.focus();
+}
+function award() {
+  if (phase !== 'review') return;
+  if (index >= 0) points[winner]++;
+  phase = 'done';
+  render();
+}
+function retry() {
+  elapsed = 0;
+  phase = 'ready';
+  render();
+}
+function next() {
+  if (index === rounds.length - 1) {
+    phase = 'complete';
+    render();
+    return;
+  }
+  index++;
+  retry();
+}
+function reset(newMode) {
+  cancelAnimationFrame(frame);
+  mode = newMode;
+  index = -1;
+  points = [0,0];
+  retry();
+}
+$('solo').onclick = () => { if (mode !== 'solo') reset('solo'); };
+$('competition').onclick = () => { if (mode !== 'competition') reset('competition'); };
+document.addEventListener('keydown', event => {
+  if (phase !== 'running' || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (mode === 'solo' && event.code === 'Space') {
+    event.preventDefault();
+    ring();
+  }
+  if (mode === 'competition' && ['1','2'].includes(event.key)) {
+    event.preventDefault();
+    ring(Number(event.key)-1);
+  }
+});
+const fullscreen = $('fullscreen');
+fullscreen.hidden = !document.fullscreenEnabled;
+fullscreen.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    fullscreen.hidden = true;
+  }
+};
+document.addEventListener('fullscreenchange', () => {
+  fullscreen.textContent = document.fullscreenElement ? 'Exit Full Screen' : 'Full Screen';
+});
+render();
+</script>
+</html>

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Classroom Word Board Game</title>
+  <style>
+    :root {
+      --bg-color: #1a1a2e;
+      --card-bg: #16213e;
+      --card-hover: #0f3460;
+      --text-color: #ffffff;
+      --accent-color: #e94560;
+      --revealed-bg: #e2e2e2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem;
+      overflow: hidden;
+    }
+
+    header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 1rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      color: #00fff5;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .reset-btn {
+      background-color: var(--accent-color);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.4rem;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.2s ease;
+    }
+
+    .reset-btn:hover {
+      background-color: #ff6b81;
+      transform: scale(1.05);
+    }
+
+    .reset-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Grid Layout for 15 boxes (5 columns x 3 rows) */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 16px;
+      width: 100%;
+      max-width: 1500px;
+      height: calc(100vh - 90px);
+      margin: 0 auto;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 3px solid #0f3460;
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .card:hover:not(.revealed) {
+      background-color: var(--card-hover);
+      border-color: #00fff5;
+      transform: translateY(-2px);
+    }
+
+    .card-text {
+      font-size: clamp(2rem, 3.5vw, 4rem);
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #ffffff;
+      text-transform: lowercase;
+      text-align: center;
+      word-break: break-word;
+      line-height: 1.1;
+    }
+
+    /* Revealed States */
+    .card.revealed {
+      cursor: default;
+      animation: flip 0.4s ease forwards;
+    }
+
+    .card.revealed.points {
+      background-color: #2e7d32;
+      border-color: #4caf50;
+    }
+
+    .card.revealed.bomb {
+      background-color: #c62828;
+      border-color: #ef5350;
+    }
+
+    .reward-text {
+      font-size: clamp(1.8rem, 3vw, 3.5rem);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      text-transform: lowercase;
+      word-break: break-word;
+      line-height: 1.1;
+    }
+
+    @keyframes flip {
+      0% { transform: scale(1) rotateY(0deg); }
+      50% { transform: scale(1.05) rotateY(90deg); }
+      100% { transform: scale(1) rotateY(0deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Word Board Game</h1>
+    <button class="reset-btn" onclick="initGame()">Shuffle & Reset</button>
+  </header>
+
+  <main class="grid-container" id="grid"></main>
+
+  <script>
+    const words = [
+      "apple", "ant", "art",
+      "boy", "ball", "bat",
+      "cat", "car", "can",
+      "dog", "duck", "dear",
+      "egg", "elf", "elephant"
+    ];
+
+    // --- Web Audio Sound Synthesizers ---
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    // Sound effect for Points
+    function playClapSound() {
+      const ctx = getAudioContext();
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.08);
+      osc.frequency.setValueAtTime(783.99, now + 0.16);
+      osc.frequency.setValueAtTime(1046.50, now + 0.24);
+      oscGain.gain.setValueAtTime(0.2, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      osc.connect(oscGain);
+      oscGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.6);
+
+      for (let i = 0; i < 8; i++) {
+        const clapTime = now + 0.05 + (i * 0.06) + (Math.random() * 0.02);
+        const bufferSize = ctx.sampleRate * 0.04;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let j = 0; j < bufferSize; j++) {
+          data[j] = Math.random() * 2 - 1;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1200 + Math.random() * 400;
+
+        const clapGain = ctx.createGain();
+        clapGain.gain.setValueAtTime(0.25, clapTime);
+        clapGain.gain.exponentialRampToValueAtTime(0.001, clapTime + 0.04);
+
+        noise.connect(filter);
+        filter.connect(clapGain);
+        clapGain.connect(ctx.destination);
+        noise.start(clapTime);
+      }
+    }
+
+    // Sound effect for Bombs
+    function playBombSound() {
+      const ctx = getAudioContext();
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(30, now + 0.5);
+      oscGain.gain.setValueAtTime(0.5, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+      osc.connect(oscGain);
+      oscGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.5);
+
+      const bufferSize = ctx.sampleRate * 0.7;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(800, now);
+      filter.frequency.exponentialRampToValueAtTime(60, now + 0.7);
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.6, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.7);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+    }
+
+    function generateRewards() {
+      // 15 total rewards (Only 1-5 coins and single bombs)
+      const rewards = [
+        "+1 coin", "+1 coin", "+1 coin", "+1 coin",
+        "+2 coins", "+2 coins", "+2 coins",
+        "+3 coins", "+3 coins",
+        "+4 coins", "+4 coins",
+        "+5 coins",
+        "💣 1 bomb", "💣 1 bomb", "💣 1 bomb"
+      ];
+
+      for (let i = rewards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rewards[i], rewards[j]] = [rewards[j], rewards[i]];
+      }
+      return rewards;
+    }
+
+    function initGame() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      
+      const shuffledRewards = generateRewards();
+
+      words.forEach((word, index) => {
+        const card = document.createElement('div');
+        card.classList.add('card');
+
+        const cardText = document.createElement('span');
+        cardText.classList.add('card-text');
+        cardText.textContent = word;
+        card.appendChild(cardText);
+
+        const reward = shuffledRewards[index];
+
+        card.addEventListener('click', () => {
+          if (card.classList.contains('revealed')) return;
+
+          card.classList.add('revealed');
+          cardText.classList.remove('card-text');
+          cardText.classList.add('reward-text');
+          cardText.textContent = reward;
+
+          if (reward.includes('bomb')) {
+            card.classList.add('bomb');
+            playBombSound();
+          } else {
+            card.classList.add('points');
+            playClapSound();
+          }
+        }, { once: true });
+
+        grid.appendChild(card);
+      });
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
